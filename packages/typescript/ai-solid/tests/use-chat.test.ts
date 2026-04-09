@@ -190,6 +190,28 @@ describe('useChat', () => {
       // State should persist after re-render
       expect(result.current.messages.length).toBe(messageCount)
     })
+
+    it('should not restore initial messages after clear', async () => {
+      const adapter = createMockConnectionAdapter()
+      const initialMessages: UIMessage[] = [
+        {
+          id: 'msg-1',
+          role: 'user',
+          parts: [{ type: 'text', content: 'Hello' }],
+          createdAt: new Date(),
+        },
+      ]
+      const { result } = renderUseChat({
+        connection: adapter,
+        initialMessages,
+      })
+
+      result.current.clear()
+
+      await waitFor(() => {
+        expect(result.current.messages).toEqual([])
+      })
+    })
   })
 
   describe('sendMessage', () => {

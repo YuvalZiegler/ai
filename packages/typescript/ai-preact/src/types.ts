@@ -24,8 +24,9 @@ export type { ChatRequestBody, MultimodalContent, UIMessage }
  * All other callbacks (onResponse, onChunk, onFinish, onError) are
  * passed through to the underlying ChatClient and can be used for side effects.
  *
- * Note: Connection and body changes will recreate the ChatClient instance.
- * To update these options, remount the component or use a key prop.
+ * Connection, body, tools, and callback changes are synced to the existing
+ * ChatClient instance. To change `id` or `streamProcessor`, remount the
+ * component or use a key prop.
  */
 export type UseChatOptions<TTools extends ReadonlyArray<AnyClientTool> = any> =
   Omit<

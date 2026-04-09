@@ -65,13 +65,23 @@ export function useChat<TTools extends ReadonlyArray<AnyClientTool> = any>(
     },
   })
 
-  // Sync body changes to the client
-  // This allows dynamic body values (like model selection) to be updated without recreating the client
+  // Sync runtime options without recreating the client.
+  // `id` and `streamProcessor` remain construction-time only.
   watch(
-    () => options.body,
-    (newBody) => {
-      client.updateOptions({ body: newBody })
+    () => ({
+      connection: options.connection,
+      body: options.body,
+      tools: options.tools,
+      onResponse: options.onResponse,
+      onChunk: options.onChunk,
+      onFinish: options.onFinish,
+      onError: options.onError,
+      onCustomEvent: options.onCustomEvent,
+    }),
+    (nextOptions) => {
+      client.updateOptions(nextOptions)
     },
+    { immediate: true },
   )
 
   watch(
@@ -96,9 +106,8 @@ export function useChat<TTools extends ReadonlyArray<AnyClientTool> = any>(
     }
   })
 
-  // Note: Callback options (onResponse, onChunk, onFinish, onError, onToolCall)
-  // are captured at client creation time. Changes to these callbacks require
-  // remounting the component or changing the connection to recreate the client.
+  // Runtime option changes are synced through `client.updateOptions`.
+  // `id` and `streamProcessor` still require remounting the component.
 
   const sendMessage = async (content: string | MultimodalContent) => {
     await client.sendMessage(content)
