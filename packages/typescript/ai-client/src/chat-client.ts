@@ -969,7 +969,7 @@ export class ChatClient {
       context: { toolCallId?: string },
     ) => void
   }): void {
-    if (options.connection !== undefined) {
+    if (Object.hasOwn(options, 'connection') && options.connection !== undefined) {
       const wasSubscribed = this.isSubscribed
 
       if (this.isLoading) {
@@ -990,41 +990,42 @@ export class ChatClient {
         this.subscribe()
       }
     }
-    if (options.body !== undefined) {
-      this.body = options.body
+    if (Object.hasOwn(options, 'body')) {
+      this.body = options.body ?? {}
     }
-    if (options.tools !== undefined) {
+    if (Object.hasOwn(options, 'tools')) {
       this.clientToolsRef.current = new Map()
-      for (const tool of options.tools) {
+      for (const tool of options.tools ?? []) {
         this.clientToolsRef.current.set(tool.name, tool)
       }
     }
-    if (options.onResponse !== undefined) {
-      this.callbacksRef.current.onResponse = options.onResponse
+    if (Object.hasOwn(options, 'onResponse')) {
+      this.callbacksRef.current.onResponse = options.onResponse ?? (() => {})
     }
-    if (options.onChunk !== undefined) {
-      this.callbacksRef.current.onChunk = options.onChunk
+    if (Object.hasOwn(options, 'onChunk')) {
+      this.callbacksRef.current.onChunk = options.onChunk ?? (() => {})
     }
-    if (options.onFinish !== undefined) {
-      this.callbacksRef.current.onFinish = options.onFinish
+    if (Object.hasOwn(options, 'onFinish')) {
+      this.callbacksRef.current.onFinish = options.onFinish ?? (() => {})
     }
-    if (options.onError !== undefined) {
-      this.callbacksRef.current.onError = options.onError
+    if (Object.hasOwn(options, 'onError')) {
+      this.callbacksRef.current.onError = options.onError ?? (() => {})
     }
-    if (options.onSubscriptionChange !== undefined) {
+    if (Object.hasOwn(options, 'onSubscriptionChange')) {
       this.callbacksRef.current.onSubscriptionChange =
-        options.onSubscriptionChange
+        options.onSubscriptionChange ?? (() => {})
     }
-    if (options.onConnectionStatusChange !== undefined) {
+    if (Object.hasOwn(options, 'onConnectionStatusChange')) {
       this.callbacksRef.current.onConnectionStatusChange =
-        options.onConnectionStatusChange
+        options.onConnectionStatusChange ?? (() => {})
     }
-    if (options.onSessionGeneratingChange !== undefined) {
+    if (Object.hasOwn(options, 'onSessionGeneratingChange')) {
       this.callbacksRef.current.onSessionGeneratingChange =
-        options.onSessionGeneratingChange
+        options.onSessionGeneratingChange ?? (() => {})
     }
-    if (options.onCustomEvent !== undefined) {
-      this.callbacksRef.current.onCustomEvent = options.onCustomEvent
+    if (Object.hasOwn(options, 'onCustomEvent')) {
+      this.callbacksRef.current.onCustomEvent =
+        options.onCustomEvent ?? (() => {})
     }
   }
 }

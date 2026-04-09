@@ -4,6 +4,7 @@ import {
   createSignal,
   createUniqueId,
   onCleanup,
+  onMount,
 } from 'solid-js'
 
 import { ChatClient } from '@tanstack/ai-client'
@@ -80,24 +81,33 @@ export function useChat<TTools extends ReadonlyArray<AnyClientTool> = any>(
     // Connection and other options are captured at creation time
   }, [clientId])
 
-  // Sync body changes to the client
-  // This allows dynamic body values (like model selection) to be updated without recreating the client
+  // Sync runtime options without recreating the client.
+  // `id` and `streamProcessor` remain construction-time only.
   createEffect(() => {
-    const currentBody = options.body
-    client().updateOptions({ body: currentBody })
+    client().updateOptions({
+      connection: options.connection,
+      body: options.body,
+      tools: options.tools,
+      onResponse: options.onResponse,
+      onChunk: options.onChunk,
+      onFinish: options.onFinish,
+      onError: options.onError,
+      onCustomEvent: options.onCustomEvent,
+    })
   })
 
   // Sync initial messages on mount only
   // Note: initialMessages are passed to ChatClient constructor, but we also
-  // set them here to ensure React state is in sync
-  createEffect(() => {
+  // set them here once to ensure Solid state is in sync without restoring them
+  // after user-driven clears.
+  onMount(() => {
     if (options.initialMessages && options.initialMessages.length > 0) {
       // Only set if current messages are empty (initial state)
       if (messages().length === 0) {
         client().setMessagesManually(options.initialMessages)
       }
     }
-  }) // Only run on mount - initialMessages are handled by ChatClient constructor
+  })
 
   // Apply initial live mode immediately on hook creation.
   if (options.live) {
@@ -123,9 +133,8 @@ export function useChat<TTools extends ReadonlyArray<AnyClientTool> = any>(
     }
   })
 
-  // Note: Callback options (onResponse, onChunk, onFinish, onError, onToolCall)
-  // are captured at client creation time. Changes to these callbacks require
-  // remounting the component or changing the connection to recreate the client.
+  // Runtime option changes are synced through `client.updateOptions`.
+  // `id` and `streamProcessor` still require remounting the component.
 
   const sendMessage = async (content: string | MultimodalContent) => {
     await client().sendMessage(content)

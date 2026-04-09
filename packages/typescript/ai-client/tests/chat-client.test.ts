@@ -185,6 +185,81 @@ describe('ChatClient', () => {
       expect(adapter2.subscribe).toHaveBeenCalledTimes(1)
     })
 
+    it('should clear body fields when updateOptions removes them', async () => {
+      const onConnect = vi.fn()
+      const adapter = createMockConnectionAdapter({
+        chunks: createTextChunks('Body updated'),
+        onConnect,
+      })
+      const client = new ChatClient({
+        connection: adapter,
+        body: { model: 'gpt-4o-mini' },
+      })
+
+      await client.sendMessage('First')
+
+      expect(onConnect).toHaveBeenCalledTimes(1)
+      expect(onConnect.mock.calls[0]?.[1]).toEqual(
+        expect.objectContaining({
+          model: 'gpt-4o-mini',
+          conversationId: expect.any(String),
+        }),
+      )
+
+      client.updateOptions({ body: undefined })
+      await client.sendMessage('Second')
+
+      expect(onConnect).toHaveBeenCalledTimes(2)
+      expect(onConnect.mock.calls[1]?.[1]).toEqual({
+        conversationId: expect.any(String),
+      })
+    })
+
+    it('should clear chunk callbacks when updateOptions removes them', async () => {
+      const onChunk = vi.fn()
+      const adapter = createMockConnectionAdapter({
+        chunks: createTextChunks('Chunk callback'),
+      })
+      const client = new ChatClient({
+        connection: adapter,
+        onChunk,
+      })
+
+      client.updateOptions({ onChunk: undefined })
+      await client.sendMessage('Test')
+
+      expect(onChunk).not.toHaveBeenCalled()
+    })
+
+    it('should clear client tools when updateOptions removes them', async () => {
+      const execute = vi.fn(async () => 'tool output')
+      const adapter = createMockConnectionAdapter({
+        chunks: createToolCallChunks([
+          {
+            id: 'tool-1',
+            name: 'testTool',
+            arguments: '{"value":"hello"}',
+          },
+        ]),
+      })
+      const client = new ChatClient({
+        connection: adapter,
+        tools: [
+          {
+            __toolSide: 'client',
+            name: 'testTool',
+            description: 'test tool',
+            execute,
+          },
+        ],
+      })
+
+      client.updateOptions({ tools: undefined })
+      await client.sendMessage('Test')
+
+      expect(execute).not.toHaveBeenCalled()
+    })
+
     it('should emit subscription and connection lifecycle callbacks', async () => {
       const adapter = createSubscribeAdapter(createTextChunks('callback flow'))
       const subscriptionChanges: Array<boolean> = []

@@ -192,6 +192,88 @@ describe('useChat', () => {
       // State should persist after re-render
       expect(result.current.messages.length).toBe(messageCount)
     })
+
+    it('should switch to an updated connection adapter after rerender', async () => {
+      const adapter1OnConnect = vi.fn()
+      const adapter2OnConnect = vi.fn()
+      const adapter1 = createMockConnectionAdapter({
+        chunks: createTextChunks('From adapter 1'),
+        onConnect: adapter1OnConnect,
+      })
+      const adapter2 = createMockConnectionAdapter({
+        chunks: createTextChunks('From adapter 2'),
+        onConnect: adapter2OnConnect,
+      })
+
+      const { result, rerender } = renderHook(
+        ({ options }) => useChat(options),
+        {
+          initialProps: {
+            options: { connection: adapter1 } as UseChatOptions,
+          },
+        },
+      )
+
+      await act(async () => {
+        await result.current.sendMessage('First')
+      })
+
+      await waitFor(() => {
+        expect(adapter1OnConnect).toHaveBeenCalledTimes(1)
+      })
+
+      rerender({
+        options: { connection: adapter2 } as UseChatOptions,
+      })
+
+      await act(async () => {
+        await result.current.sendMessage('Second')
+      })
+
+      await waitFor(() => {
+        expect(adapter2OnConnect).toHaveBeenCalledTimes(1)
+      })
+
+      expect(adapter1OnConnect).toHaveBeenCalledTimes(1)
+    })
+
+    it('should use the latest chunk callback after rerender', async () => {
+      const firstOnChunk = vi.fn()
+      const secondOnChunk = vi.fn()
+      const adapter = createMockConnectionAdapter({
+        chunks: createTextChunks('Chunk callback update'),
+      })
+
+      const { result, rerender } = renderHook(
+        ({ options }) => useChat(options),
+        {
+          initialProps: {
+            options: {
+              connection: adapter,
+              onChunk: firstOnChunk,
+            } as UseChatOptions,
+          },
+        },
+      )
+
+      rerender({
+        options: {
+          connection: adapter,
+          onChunk: secondOnChunk,
+        } as UseChatOptions,
+      })
+
+      await act(async () => {
+        await result.current.sendMessage('Test')
+      })
+
+      await waitFor(() => {
+        expect(result.current.messages.length).toBeGreaterThan(0)
+      })
+
+      expect(firstOnChunk).not.toHaveBeenCalled()
+      expect(secondOnChunk).toHaveBeenCalled()
+    })
   })
 
   describe('sendMessage', () => {

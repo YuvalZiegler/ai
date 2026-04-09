@@ -218,19 +218,19 @@ export class GenerationClient<
       >
     >,
   ): void {
-    if (options.body !== undefined) {
+    if (Object.hasOwn(options, 'body')) {
       this.body = options.body ?? {}
     }
-    if (options.onResult !== undefined) {
+    if (Object.hasOwn(options, 'onResult')) {
       this.callbacksRef.onResult = options.onResult
     }
-    if (options.onError !== undefined) {
+    if (Object.hasOwn(options, 'onError')) {
       this.callbacksRef.onError = options.onError
     }
-    if (options.onProgress !== undefined) {
+    if (Object.hasOwn(options, 'onProgress')) {
       this.callbacksRef.onProgress = options.onProgress
     }
-    if (options.onChunk !== undefined) {
+    if (Object.hasOwn(options, 'onChunk')) {
       this.callbacksRef.onChunk = options.onChunk
     }
   }
